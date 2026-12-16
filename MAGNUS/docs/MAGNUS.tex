@@ -1,0 +1,732 @@
+\documentclass[11pt, a4paper]{article}
+
+\usepackage[a4paper, margin=2.5cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{enumitem}
+\setlist[itemize]{label=-}
+
+\usepackage{amsmath, amssymb, amsthm}
+\usepackage{booktabs}
+\usepackage{longtable}
+\setlength{\LTcapwidth}{\textwidth}
+\usepackage{array}
+\usepackage{graphicx}
+
+% --- Colocación de figuras: menos espacios en blanco ---
+\renewcommand{\topfraction}{0.9}       % parte máxima de la página para figuras arriba
+\renewcommand{\bottomfraction}{0.8}    % ídem, abajo
+\renewcommand{\textfraction}{0.07}     % mínimo de texto en una página con figuras
+\renewcommand{\floatpagefraction}{0.8} % una página solo de figuras debe ir casi llena
+\setcounter{topnumber}{3}
+\setcounter{bottomnumber}{2}
+\setcounter{totalnumber}{4}
+\renewcommand{\tablename}{Tabla}
+\renewcommand{\figurename}{Figura}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Teorema}[section]
+\newtheorem{proposition}[theorem]{Proposición}
+\newtheorem{corollary}[theorem]{Corolario}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definición}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Observación}
+
+\DeclareMathOperator{\ad}{ad}
+\DeclareMathOperator{\dexp}{dexp}
+\DeclareMathOperator{\spec}{spec}
+\DeclareMathOperator{\diag}{diag}
+\DeclareMathOperator{\Tr}{Tr}
+
+\title{\textbf{Colocación Espectral para la Representación de Magnus de $Y'(t) = A(t)Y(t)$ en un Álgebra de Lie}}
+\author{César Blanco López}
+\date{}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Las soluciones de la ecuación lineal no autónoma $Y'(t)=A(t)Y(t)$, con $Y(0)=I$
+y $A(t)$ en un álgebra de Lie matricial $\mathfrak{g}$, permanecen en el grupo
+de Lie asociado, una estructura que los integradores clásicos en general no
+conservan. En este trabajo se combina la representación de Magnus,
+$Y(t)=\exp(\Omega(t))$, con la colocación espectral de la ecuación para $\Omega$
+en $\mathfrak{g}$. Se analiza el dominio de invertibilidad de $\dexp_{\Omega}$,
+se demuestra que la colocación espectral equivale a un método de Runge--Kutta
+implícito y se presentan integradores de Magnus de órdenes $4$ y $6$ basados en
+cuadratura de Gauss--Legendre. Los métodos se comparan con RK4 clásico en un
+pulso gaussiano chirpeado en $\mathrm{SO}(3)$. Los integradores formulados en el
+álgebra de Lie mantienen el error de ortogonalidad por debajo de
+$5\times10^{-15}$ en todas las configuraciones medidas. La colocación integral
+alcanza un error de $4\times10^{-15}$ con $40$ evaluaciones de $A(t)$, mientras
+que Magnus $6$ es el método más rápido para tolerancias entre $10^{-4}$ y
+$10^{-10}$. Los resultados sugieren usar Magnus $6$ cuando evaluar $A(t)$ es
+barato y se requiere precisión moderada o alta, y colocación espectral cuando se
+busca una precisión cercana a la de máquina.
+\end{abstract}
+
+\section{Definición del problema y formulación en coordenadas}
+
+Sea $G \subset \mathrm{GL}(n,\mathbb{R})$ un grupo de Lie matricial cerrado y sea $\mathfrak{g} \subset \mathbb{R}^{n \times n}$ su álgebra de Lie asociada, con dimensión $\dim(\mathfrak{g}) = d$ y una base ordenada $\{E_1, \dots, E_d\}$. Las constantes de estructura $C_{ij}^k \in \mathbb{R}$ se definen mediante el corchete de Lie:
+\begin{equation}
+[E_i, E_j] = \sum_{k=1}^{d} C_{ij}^k E_k, \qquad i,j \in \{1,\dots,d\}.
+\end{equation}
+Introducimos el isomorfismo lineal de coordenadas $\iota : \mathbb{R}^d \to \mathfrak{g}$ dado por
+\begin{equation}
+\iota(w) = \sum_{j=1}^{d} w_j E_j, \qquad w = (w_1, \dots, w_d)^\top \in \mathbb{R}^d.
+\end{equation}
+Para cada $w \in \mathbb{R}^d$, definimos la representación matricial $\ad(w) \in \mathbb{R}^{d \times d}$ del operador adjunto $\ad_{\iota(w)} = [\iota(w), \,\cdot\,]$ en la base $\{E_1, \dots, E_d\}$ mediante la relación
+\begin{equation}
+\iota(\ad(w)u) = [\iota(w), \iota(u)], \qquad \forall\, u \in \mathbb{R}^d.
+\end{equation}
+En términos de las constantes de estructura, se tiene
+\begin{equation}
+\ad(w) = \sum_{i=1}^{d} w_i C_i, \qquad (C_i)_{kj} = C_{ij}^k.
+\end{equation}
+Por la antisimetría del corchete de Lie, se satisface $\ad(w)u = -\ad(u)w$ para todo $u,w \in \mathbb{R}^d$. Fijamos además una norma en $\mathfrak{g}$ que se transporta a $\mathbb{R}^d$ mediante el isomorfismo $\iota$.
+
+Consideramos el problema de valor inicial lineal en el grupo de Lie $G$:
+\begin{equation}\label{eq:P}
+Y'(t) = A(t)Y(t), \qquad t \in [0,a], \qquad Y(0) = I,
+\end{equation}
+donde $A \in C([0,a]; \mathfrak{g})$ se expresa en coordenadas como $A(t) = \iota(\alpha(t))$ con $\alpha \in C([0,a]; \mathbb{R}^d)$.
+
+\section{La representación de Magnus}
+
+El objetivo de la representación de Magnus es expresar la solución de \eqref{eq:P} en la forma $Y(t) = \exp(\Omega(t))$, con $\Omega(t) \in \mathfrak{g}$, de modo que la evolución permanezca intrínsecamente en el grupo de Lie $G$.
+
+\begin{theorem}[Derivada de la exponencial matricial]\label{thm:dexp}
+Sea $X : [0,a] \to \mathfrak{g}$ una función de clase $C^1$. Entonces
+\begin{equation}
+\frac{d}{dt}\exp(X(t)) = \dexp_{X(t)}(X'(t))\exp(X(t)),
+\end{equation}
+donde el operador lineal $\dexp_X : \mathfrak{g} \to \mathfrak{g}$ está definido por la serie de potencias convergente en todo $\mathfrak{g}$:
+\begin{equation}
+\dexp_X = \sum_{k=0}^{\infty} \frac{\ad_X^k}{(k+1)!} = \frac{e^{\ad_X} - \mathrm{Id}}{\ad_X}.
+\end{equation}
+\end{theorem}
+
+Definimos las funciones analíticas auxiliares
+\begin{equation}
+\gamma(z) = \frac{e^z - 1}{z} = \sum_{k=0}^{\infty} \frac{z^k}{(k+1)!}, \qquad \beta(z) = \frac{z}{e^z - 1} = \sum_{k=0}^{\infty} \frac{B_k}{k!} z^k,
+\end{equation}
+donde $B_k$ son los números de Bernoulli ($B_0 = 1$, $B_1 = -\frac{1}{2}$, $B_2 = \frac{1}{6}$, $B_4 = -\frac{1}{30}$, y $B_{2m+1} = 0$ para todo $m \ge 1$). La función $\gamma$ es entera con ceros simples en $2\pi i (\mathbb{Z}\setminus\{0\})$, por lo que $\beta(z) = 1/\gamma(z)$ es meromorfa con polos simples en dicho conjunto. Definimos el dominio de invertibilidad:
+\begin{equation}
+\mathcal{U} := \left\{ X \in \mathfrak{g} \;\middle|\; \spec(\ad_X|_{\mathfrak{g}}) \cap 2\pi i(\mathbb{Z}\setminus\{0\}) = \emptyset \right\}.
+\end{equation}
+
+\begin{theorem}[Invertibilidad y analiticidad de $\dexp_X$]\label{thm:U}
+Se cumplen las siguientes propiedades:
+\begin{enumerate}[label=\alph*)]
+    \item $\mathcal{U}$ es un subconjunto abierto de $\mathfrak{g}$ que contiene al cero, y para todo $X \in \mathcal{U}$, el operador $\dexp_X : \mathfrak{g} \to \mathfrak{g}$ es invertible con inversa
+    \begin{equation}
+    \dexp_X^{-1} = \beta(\ad_X) = \sum_{k=0}^{\infty} \frac{B_k}{k!} \ad_X^k,
+    \end{equation}
+    donde la serie de potencias converge absolutamente si $\|\ad_X\| < 2\pi$.
+    \item La aplicación $X \mapsto \beta(\ad_X)$ es analítica en $\mathcal{U}$.
+    \item Si el radio espectral de $X$ satisface $\rho(X) < \pi$, entonces $X \in \mathcal{U}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+a) Como $\dexp_X = \gamma(\ad_X)$, por el teorema de la aplicación espectral (Apéndice~\ref{app:analisis}), $\gamma(\ad_X)$ es invertible si y solo si $\gamma(\lambda) \neq 0$ para todo $\lambda \in \spec(\ad_X|_{\mathfrak{g}})$, esto es, si y solo si $X \in \mathcal{U}$; en tal caso $\gamma(\ad_X)^{-1} = \beta(\ad_X)$. Dado que el espectro de $\ad_X$ depende continuamente de $X$ y $2\pi i(\mathbb{Z}\setminus\{0\})$ es cerrado, $\mathcal{U}$ es abierto.
+
+b) Es consecuencia directa de la fórmula integral de Cauchy para el cálculo funcional holomorfo (Apéndice~\ref{app:analisis}), dado que $\beta$ es holomorfa en un entorno del espectro de $\ad_X$ para cada $X \in \mathcal{U}$.
+
+c) Si $\mu_1, \dots, \mu_n \in \mathbb{C}$ son los autovalores de $X$, los autovalores de $\ad_X$ sobre $\mathfrak{gl}(n,\mathbb{C})$ son las diferencias $\mu_i - \mu_j$. Como $|\mu_i - \mu_j| \le 2\rho(X) < 2\pi$ y los elementos de $2\pi i(\mathbb{Z}\setminus\{0\})$ tienen módulo al menos $2\pi$, se deduce que $\spec(\ad_X|_{\mathfrak{g}}) \subset \spec(\ad_X|_{\mathfrak{gl}(n,\mathbb{C})})$ no interseca a $2\pi i(\mathbb{Z}\setminus\{0\})$, por lo que $X \in \mathcal{U}$.
+\end{proof}
+
+En coordenadas de $\mathbb{R}^d$, definimos el abierto $\mathcal{U}_d := \iota^{-1}(\mathcal{U})$ y la matriz
+\begin{equation}
+T(w) := \beta(\ad(w)) = I - \frac{1}{2}\ad(w) + \frac{1}{12}\ad(w)^2 - \frac{1}{720}\ad(w)^4 + \cdots \in \mathbb{R}^{d\times d}, \quad w \in \mathcal{U}_d.
+\end{equation}
+Esta formulación equivale a la ecuación diferencial de Magnus:
+\begin{equation}
+\Omega'(t) = F(t, \Omega(t)) := \dexp_{\Omega(t)}^{-1}(A(t)) = \beta(\ad_{\Omega(t)})A(t), \qquad (t, \Omega) \in [0,a] \times \mathcal{U}.
+\end{equation}
+
+\begin{theorem}[Teorema de Magnus]\label{thm:magnus}
+Sea $A \in C([0,a]; \mathfrak{g})$. Entonces:
+\begin{enumerate}[label=\alph*)]
+    \item $F : [0,a] \times \mathcal{U} \to \mathfrak{g}$ es continua, analítica en $\Omega$ y localmente Lipschitziana en $\Omega$ uniformemente respecto a $t$ sobre compactos de $\mathcal{U}$.
+    \item El problema de valor inicial de Magnus $\Omega'(t) = F(t,\Omega(t))$, $\Omega(0) = 0$, posee una única solución maximal $\Omega : [0, t^*) \to \mathcal{U} \subset \mathfrak{g}$.
+    \item Para todo $t \in [0, t^*)$ se cumple $Y(t) = \exp(\Omega(t))$, donde $Y$ resuelve \eqref{eq:P}. En particular, $\Omega(t) \in \mathfrak{g}$ y $Y(t) \in G$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+El apartado a) sigue del Teorema~\ref{thm:U}, y el apartado b) del teorema de Picard--Lindelöf (Apéndice~\ref{app:analisis}). Para c), definimos $\tilde{Y}(t) = \exp(\Omega(t))$. Por el Teorema~\ref{thm:dexp},
+\[
+\tilde{Y}'(t) = \dexp_{\Omega(t)}(\Omega'(t))\tilde{Y}(t) = \dexp_{\Omega(t)}(\dexp_{\Omega(t)}^{-1}A(t))\tilde{Y}(t) = A(t)\tilde{Y}(t),
+\]
+con $\tilde{Y}(0) = \exp(0) = I$. Por unicidad de la solución de \eqref{eq:P}, se concluye que $\tilde{Y} = Y$.
+\end{proof}
+
+En coordenadas, poniendo $w(t) = \iota^{-1}(\Omega(t))$ y $\alpha(t) = \iota^{-1}(A(t))$, la ecuación de Magnus adopta la forma
+\begin{equation}\label{eq:magnus_coord}
+w'(t) = T(w(t))\alpha(t), \qquad w(0) = 0 \in \mathbb{R}^d.
+\end{equation}
+
+\begin{remark}[Dominio de validez y cotas de convergencia]
+Respecto al intervalo maximal $[0,t^*)$ se tienen las siguientes observaciones:
+\begin{enumerate}[label=\alph*)]
+    \item Si $t^* \le a$, la solución $\Omega(t)$ se aproxima a la frontera $\partial \mathcal{U}$ o diverge cuando $t \to t^*$, lo que ocurre cuando $\ad_{\Omega(t)}$ adquiere un autovalor en $2\pi i(\mathbb{Z}\setminus\{0\})$ y $\dexp_{\Omega}$ deja de ser invertible.
+    \item Para una norma matricial submultiplicativa $\|\cdot\|$ tal que $\|\ad_X\| \le 2\|X\|$, definiendo $f(x) = 2 + \frac{x}{2}(1 - \cot(x/2)) = \sum_{k=0}^\infty \frac{|B_k|}{k!} x^k$, se tiene $\|\Omega'(t)\| \le \|A(t)\| f(2\|\Omega(t)\|)$. Por comparación con la EDO escalar $r' = \|A(t)\| f(2r)$, se garantiza $\|\Omega(t)\| < \pi$ mientras $\int_0^t \|A(s)\|\,ds < \xi$, donde
+    \[
+    \xi = \int_0^{2\pi} \frac{dx}{f(x)} \approx 1.0868687 \quad \text{(o } 2\xi \approx 2.1737 \text{ en la escala } 2r\text{)}.
+    \]
+    \item Cuando $\|\cdot\|$ es la norma espectral en un espacio de Hilbert, la serie de Magnus converge si $\int_0^a \|A(t)\|_2\,dt < \pi$.
+    \item En general, $\exp : \mathfrak{g} \to G$ no es sobreyectiva, por lo que la representación global $Y = \exp(\Omega)$ puede fallar en intervalos $[0,a]$ grandes; esto motiva avanzar por pasos sucesivos $Y_{n+1} = \exp(\Omega_n)Y_n$.
+\end{enumerate}
+\end{remark}
+
+\section{Colocación espectral para la ecuación de Magnus}
+
+\subsection{Formulación por diferenciación}
+
+Sea $\{\phi_0, \phi_1, \dots, \phi_N\}$ una base del espacio de polinomios $\mathbb{P}_N$ de grado a lo sumo $N$. Definimos el espacio de aproximación en $\mathfrak{g}$:
+\begin{equation}
+V_N := \left\{ \Omega_N(t) = \sum_{i=0}^{N} \sum_{j=1}^{d} w_{ij} \phi_i(t) E_j \;\middle|\; w_{ij} \in \mathbb{R} \right\} \subset C([0,a]; \mathfrak{g}).
+\end{equation}
+Agrupando los coeficientes en vectores $w_i = (w_{i1}, \dots, w_{id})^\top \in \mathbb{R}^d$ y $w = (w_0, \dots, w_N) \in \mathbb{R}^{(N+1)d}$, se tiene $\iota^{-1}(\Omega_N(t)) = \sum_{i=0}^N \phi_i(t) w_i$.
+
+\begin{definition}[Problema de colocación espectral]
+Sean $0 \le \tau_1 < \tau_2 < \dots < \tau_N \le a$ nodos distintos. Buscamos $\Omega_N \in V_N$ tal que $\Omega_N(\tau_m) \in \mathcal{U}$ para $m=1,\dots,N$ y
+\begin{align}
+\Omega_N(0) &= 0, \label{eq:C1} \\
+\Omega_N'(\tau_m) &= F(\tau_m, \Omega_N(\tau_m)), \qquad m = 1, \dots, N. \label{eq:C2}
+\end{align}
+\end{definition}
+
+En coeficientes, el sistema \eqref{eq:C1}--\eqref{eq:C2} se escribe como:
+\begin{align*}
+\sum_{i=0}^{N} \phi_i(0) w_i &= 0, \\
+\sum_{i=0}^{N} \phi_i'(\tau_m) w_i &= T\!\left(\sum_{i=0}^{N} \phi_i(\tau_m) w_i\right)\alpha(\tau_m), \qquad m = 1, \dots, N,
+\end{align*}
+sujeto a la restricción $\sum_{i=0}^{N} \phi_i(\tau_m) w_i \in \mathcal{U}_d$. Se dispone de $(N+1)d$ incógnitas $w_{ij}$ y $(N+1)d$ ecuaciones escalares ($d$ de la condición inicial y $Nd$ de la colocación), por lo que el sistema algebraico no lineal es cuadrado. Incluir la condición inicial $\Omega_N(0) = 0$ y colocar exactamente en $N$ nodos es imprescindible; colocar en $N+1$ nodos sobredeterminaría el sistema.
+
+\begin{remark}
+La solución $\Omega_N$ no depende de la elección de la base $\{\phi_i\}$, aunque esta sí afecta al condicionamiento numérico (por lo que en la práctica se emplean bases de Lagrange o de Chebyshev). Si se elige una base nodal de Lagrange asociada a $s_0 = 0$ y $s_m = \tau_m$ ($m=1,\dots,N$) con $\tau_1 > 0$, las incógnitas son $w_i = \iota^{-1}(\Omega_N(s_i))$ y el sistema adopta la forma pseudoespectral:
+\begin{equation}
+w_0 = 0, \qquad \sum_{i=0}^{N} D_{mi} w_i = T(w_m)\alpha(\tau_m), \qquad m = 1,\dots,N,
+\end{equation}
+donde $D_{mi} = \phi_i'(\tau_m)$ es la matriz de diferenciación espectral.
+\end{remark}
+
+\subsection{Formulación integral mediante colocación de Runge--Kutta}
+
+Para definir la colocación de RUnge-Kutta, sean $\ell_1, \dots, \ell_N \in \mathbb{P}_{N-1}$ los polinomios  de Lagrange asociados a los nodos $\tau_1, \dots, \tau_N$, y definamos los coeficientes
+\begin{equation}
+a_{mk} := \int_0^{\tau_m} \ell_k(s)\,ds, \qquad b_k := \int_0^a \ell_k(s)\,ds, \qquad m,k = 1,\dots,N.
+\end{equation}
+
+\begin{proposition}[Colocación de Runge--Kutta]\label{prop:RK}
+\leavevmode
+\begin{enumerate}[label=\roman*)]
+    \item Si $\Omega_N \in V_N$ resuelve \eqref{eq:C1}--\eqref{eq:C2} y se define $k_m := \iota^{-1}(\Omega_N'(\tau_m)) \in \mathbb{R}^d$, entonces
+    \begin{equation}\label{eq:RK_stages}
+    k_m = T\!\left(\sum_{j=1}^{N} a_{mj} k_j\right) \alpha(\tau_m), \qquad m = 1, \dots, N,
+    \end{equation}
+    y además $\Omega_N(t) = \iota\!\left(\sum_{k=1}^{N} \left(\int_0^t \ell_k(s)\,ds\right) k_k\right)$, con valor final $\Omega_N(a) = \iota\!\left(\sum_{k=1}^{N} b_k k_k\right)$.
+    \item Recíprocamente, toda solución $(k_1,\dots,k_N) \in (\mathbb{R}^d)^N$ de \eqref{eq:RK_stages} define mediante las fórmulas anteriores una solución $\Omega_N$ de \eqref{eq:C1}--\eqref{eq:C2}. En consecuencia, el método de colocación espectral coincide con el método de Runge--Kutta implícito de $N$ etapas $(a_{mk}, b_k, \tau_m/a)$ aplicado a $\Omega' = F(t,\Omega)$ en $[0,a]$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+i) Como $\Omega_N(0) = 0$, el teorema fundamental del cálculo da $\Omega_N(t) = \int_0^t \Omega_N'(s)\,ds$. Dado que $\Omega_N' \in \mathbb{P}_{N-1}(\mathfrak{g})$, coincide exactamente con su interpolante de Lagrange en los $N$ nodos: $\Omega_N'(s) = \sum_{k=1}^N \ell_k(s)\iota(k_k)$. Integrando en $[0,t]$ se obtiene la expresión de $\Omega_N(t)$; evaluando en $t = \tau_m$ resulta $\Omega_N(\tau_m) = \iota(\sum_k a_{mk} k_k)$, y sustituyendo en \eqref{eq:C2} se obtiene \eqref{eq:RK_stages}.
+
+ii) La función $\Omega_N$ así construida pertenece a $V_N$, satisface $\Omega_N(0) = 0$ y $\Omega_N'(\tau_m) = \iota(k_m)$. Como $\Omega_N(\tau_m) = \iota(\sum_k a_{mk} k_k)$, la relación \eqref{eq:RK_stages} implica directamente \eqref{eq:C2}.
+\end{proof}
+
+\begin{corollary}
+Si los nodos $\tau_1, \dots, \tau_N$ son los nodos de Gauss--Legendre en $[0,a]$, entonces $b_k = \omega_k > 0$ son los pesos de la cuadratura de Gauss--Legendre y $\Omega_N(a) = \iota\!\left(\sum_{k=1}^N \omega_k k_k\right)$.
+\end{corollary}
+
+\section{Integradores con expansión de Magnus}
+
+Mediante iteración de Picard aplicada a la ecuación de Magnus
+\begin{equation}
+\Omega' = \dexp_\Omega^{-1}(A) = A - \frac{1}{2}[\Omega, A] + \frac{1}{12}[\Omega, [\Omega, A]] + \cdots,
+\end{equation}
+se obtiene el desarrollo en serie $\Omega(t) = \sum_{k=1}^{\infty} \Omega_k(t)$, donde cada término $\Omega_k(t)$ es una integral $k$-múltiple de conmutadores anidados de $k$ copias de $A$. Los primeros tres términos son:
+\begin{align*}
+\Omega_1(t) &= \int_0^t A(t_1)\,dt_1, \\
+\Omega_2(t) &= \frac{1}{2} \int_0^t \int_0^{t_1} [A(t_1), A(t_2)]\,dt_2\,dt_1, \\
+\Omega_3(t) &= \frac{1}{6} \int_0^t \int_0^{t_1} \int_0^{t_2} \bigl([A_1, [A_2, A_3]] + [A_3, [A_2, A_1]]\bigr)\,dt_3\,dt_2\,dt_1,
+\end{align*}
+con $A_i = A(t_i)$.
+
+\begin{proposition}[Simetría temporal]
+Denotando por $\Omega(t_n, h)$ el exponente de Magnus sobre el paso $[t_n, t_n + h]$, se satisface
+\begin{equation}
+\Omega(t_n + h, -h) = -\Omega(t_n, h),
+\end{equation}
+lo que equivale a $\exp(\Omega(t_n + h, -h))\exp(\Omega(t_n, h)) = I$. Por tanto, la expansión de Magnus es simétrica en el tiempo.
+\end{proposition}
+
+Para construir integradores de orden $p = 2s$ en el intervalo $[t_n, t_n + h]$, se expande $A(t)$ en serie de Taylor alrededor del punto medio $t_{1/2} := t_n + h/2$:
+\begin{equation}
+A(t) = \sum_{j=0}^{\infty} a_j (t - t_{1/2})^j, \qquad a_j := \frac{1}{j!} \left.\frac{d^j A}{dt^j}\right|_{t=t_{1/2}}.
+\end{equation}
+Sustituyendo en la expansión de Magnus y denotando los conmutadores anidados por $[a_{i_1}, a_{i_2}, \dots, a_{i_m}] := [a_{i_1}, [a_{i_2}, \dots [a_{i_{m-1}}, a_{i_m}]\cdots]]$, se obtiene:
+\begin{align*}
+\Omega_1 &= h a_0 + \frac{h^3}{12} a_2 + \frac{h^5}{80} a_4 + \mathcal{O}(h^7), \\
+\Omega_2 &= -\frac{h^3}{12} [a_0, a_1] + h^5 \left(-\frac{1}{80}[a_0, a_3] + \frac{1}{240}[a_1, a_2]\right) + \mathcal{O}(h^7), \\
+\Omega_3 &= h^5 \left(\frac{1}{360}[a_0, a_0, a_2] - \frac{1}{240}[a_1, a_0, a_1]\right) + \mathcal{O}(h^7), \\
+\Omega_4 &= \frac{h^5}{720} [a_0, a_0, a_0, a_1] + \mathcal{O}(h^7),
+\end{align*}
+mientras que $\Omega_5 = \mathcal{O}(h^7)$, $\Omega_6 = \mathcal{O}(h^7)$ y $\Omega_7 = \mathcal{O}(h^9)$. Introduciendo los generadores escalados $\alpha_i := h^i a_{i-1}$ (de orden $\mathcal{O}(h^i)$), los métodos de orden $2s$ solo requieren combinaciones de $\alpha_1, \dots, \alpha_s$. En particular, a orden $4$:
+\begin{equation}
+\Omega^{(4)} = \alpha_1 - \frac{1}{12}[\alpha_1, \alpha_2] + \mathcal{O}(h^5).
+\end{equation}
+
+Para evitar derivadas de $A(t)$, se definen las matrices de momento:
+\begin{equation}
+A^{(l)}(h) := \frac{1}{h^l} \int_{t_n}^{t_n+h} (t - t_{1/2})^l A(t)\,dt = \frac{1}{h^l} \int_{-h/2}^{h/2} \tau^l A(\tau + t_{1/2})\,d\tau, \qquad l = 0, \dots, s-1.
+\end{equation}
+Mediante una regla de cuadratura de orden $p$ con pesos $b_j$ y nodos $c_j \in [0,1]$, evaluando $A_j := A(t_n + c_j h)$, se aproximan los momentos por
+\begin{equation}
+A^{(l)} \approx h \sum_{j=1}^{k} b_j \left(c_j - \frac{1}{2}\right)^l A_j = h \sum_{j=1}^{k} \bigl(Q^{(s,k)}\bigr)_{l+1, j} A_j.
+\end{equation}
+Por otro lado, integrando la serie de Taylor se tiene $A^{(l)} = \sum_{j=1}^{s} (T^{(s)})_{l+1, j} \alpha_j$ con $(T^{(s)})_{l+1, j} = \frac{1 - (-1)^{l+j}}{(l+j)2^{l+j}}$. Invirtiendo $R^{(s)} := (T^{(s)})^{-1}$, se expresan los generadores directamente en términos de $A_j$:
+\begin{equation}
+\alpha_i = \sum_{j=1}^{s} (R^{(s)})_{ij} A^{(j-1)} = h \sum_{j=1}^{k} \bigl(R^{(s)} Q^{(s,k)}\bigr)_{ij} A_j.
+\end{equation}
+
+Para la cuadratura de Gauss--Legendre con $s=k=2$ ($b_1 = b_2 = \frac{1}{2}$, $c_{1,2} = \frac{1}{2} \mp \frac{\sqrt{3}}{6}$, orden $4$) y $s=k=3$ ($b_1 = b_3 = \frac{5}{18}$, $b_2 = \frac{4}{9}$, $c_{1,3} = \frac{1}{2} \mp \frac{\sqrt{15}}{10}$, $c_2 = \frac{1}{2}$, orden $6$), las matrices correspondientes son:
+\[
+Q_G^{(2,2)} = \begin{pmatrix} \frac{1}{2} & \frac{1}{2} \\[4pt] -\frac{\sqrt{3}}{12} & \frac{\sqrt{3}}{12} \end{pmatrix}, \qquad
+R^{(2)} = \begin{pmatrix} 1 & 0 \\ 0 & 12 \end{pmatrix},
+\]
+\[
+Q_G^{(3,3)} = \begin{pmatrix} \frac{5}{18} & \frac{4}{9} & \frac{5}{18} \\[4pt] -\frac{\sqrt{15}}{36} & 0 & \frac{\sqrt{15}}{36} \\[4pt] \frac{1}{24} & 0 & \frac{1}{24} \end{pmatrix}, \qquad
+R^{(3)} = \begin{pmatrix} \frac{9}{4} & 0 & -15 \\ 0 & 12 & 0 \\ -15 & 0 & 180 \end{pmatrix}.
+\]
+
+\paragraph{Integrador Magnus 4.} Evaluando $A_1 = A\!\left(t_n + (\frac{1}{2} - \frac{\sqrt{3}}{6})h\right)$ y $A_2 = A\!\left(t_n + (\frac{1}{2} + \frac{\sqrt{3}}{6})h\right)$, se obtiene $\alpha_1 = \frac{h}{2}(A_1 + A_2)$, $\alpha_2 = \sqrt{3}\,h(A_2 - A_1)$ y
+\begin{equation}
+\Omega^{(4)}(h) = \frac{h}{2}(A_1 + A_2) - \frac{\sqrt{3}}{12} h^2 [A_1, A_2], \qquad Y_{n+1} = \exp\!\bigl(\Omega^{(4)}(h)\bigr) Y_n.
+\end{equation}
+
+\paragraph{Integrador Magnus 6.} Evaluando $A_1 = A\!\left(t_n + (\frac{1}{2} - \frac{\sqrt{15}}{10})h\right)$, $A_2 = A\!\left(t_n + \frac{1}{2}h\right)$ y $A_3 = A\!\left(t_n + (\frac{1}{2} + \frac{\sqrt{15}}{10})h\right)$, se toman los generadores
+\[
+\alpha_1 = h A_2, \qquad \alpha_2 = \frac{\sqrt{15}}{3} h (A_3 - A_1), \qquad \alpha_3 = \frac{10}{3} h (A_3 - 2A_2 + A_1),
+\]
+y definiendo $C_1 = [\alpha_1, \alpha_2]$ y $C_2 = -\frac{1}{60}[\alpha_1, 2\alpha_3 + C_1]$, el integrador de orden $6$ viene dado por
+\begin{equation}
+\Omega^{(6)}(h) = \alpha_1 + \frac{1}{12}\alpha_3 + \frac{1}{240}[-20\alpha_1 - \alpha_3 + C_1,\, \alpha_2 + C_2], \qquad Y_{n+1} = \exp\!\bigl(\Omega^{(6)}(h)\bigr) Y_n.
+\end{equation}
+
+\section{Estudio numérico: pulso gaussiano chirpeado en $\mathrm{SO}(3)$}
+
+Para evaluar de manera integral el desempeño numérico, geométrico y computacional de los integradores formulados en el álgebra de Lie, consideramos un problema lineal no autónomo, no conmutativo y carente de solución analítica en forma cerrada sobre el grupo especial ortogonal $G = \mathrm{SO}(3)$, cuya álgebra de Lie es $\mathfrak{so}(3) = \{X \in \mathbb{R}^{3\times 3} : X^\top = -X\}$.
+
+\subsection{Planteamiento del problema y estrategia de validación}
+
+Fijamos la base estándar de generadores infinitesimales de rotación $\{L_1, L_2, L_3\} \subset \mathfrak{so}(3)$,
+\begin{equation}
+L_1 = \begin{pmatrix} 0 & 0 & 0 \\ 0 & 0 & -1 \\ 0 & 1 & 0 \end{pmatrix}, \qquad
+L_2 = \begin{pmatrix} 0 & 0 & 1 \\ 0 & 0 & 0 \\ -1 & 0 & 0 \end{pmatrix}, \qquad
+L_3 = \begin{pmatrix} 0 & -1 & 0 \\ 1 & 0 & 0 \\ 0 & 0 & 0 \end{pmatrix},
+\end{equation}
+que satisfacen $[L_i, L_j] = \sum_{k=1}^{3} \varepsilon_{ijk} L_k$ para los símbolos de Levi-Civita. Consideramos la evolución de un espín sometido a un pulso gaussiano con barrido lineal de frecuencia (\emph{chirp}) y modulación armónica transversal:
+\begin{equation}\label{eq:so3_chirp}
+Y'(t) = A(t)\,Y(t), \qquad Y(0) = I_3, \qquad A(t) = \sum_{j=1}^{3} \omega_j(t) L_j \in \mathfrak{so}(3),
+\end{equation}
+donde las componentes de la velocidad angular están dadas por
+\begin{equation}
+\omega_1(t) = \Omega_0 e^{-(t-2)^2}, \qquad
+\omega_2(t) = \gamma \sin(2t), \qquad
+\omega_3(t) = \beta (t-2),
+\end{equation}
+con parámetros $\Omega_0 = 1.5$, $\beta = 0.6$ y $\gamma = 0.5$. La solución exacta conserva intrínsecamente la ortogonalidad $Y(t)^\top Y(t) = I_3$, el determinante $\det Y(t) = 1$ y la norma euclidiana $\|\mathbf{y}(t)\|_2 = 1$ de cada columna $\mathbf{y}(t) = Y(t)\mathbf{e}_k$, que describe una órbita sobre la esfera unitaria $S^2$.
+
+Al no existir solución elemental cerrada, la auditoría numérica sobre $t \in [0, 4]$ se realiza mediante dos criterios complementarios:
+\begin{enumerate}[label=\roman*)]
+    \item \textbf{Referencia continua cruzada:} se construye una solución continua $Y_{\mathrm{ref}}(t)$ mediante colocación espectral integral ($16$ subintervalos, $N=14$) y se valida contra una integración independiente de Magnus de orden $6$ ($512$ pasos), verificando una discrepancia uniforme cercana a la precisión de máquina ($\sim 10^{-15}$).
+    \item \textbf{Invariantes geométricos exactos:} se monitorean $\|Y(t)^\top Y(t) - I_3\|_2$, $|\det Y(t) - 1|$ y $\|\mathbf{y}(t)\|_2 - 1$, los cuales no dependen de ninguna solución de referencia.
+\end{enumerate}
+
+\subsection{Precisión, convergencia y eficiencia}
+
+En el intervalo $t \in [0, 4]$ se comparan los cuatro integradores geométricos —Magnus 4, Magnus 6, colocación espectral diferencial (nodos de Chebyshev--Gauss--Lobatto) y colocación espectral integral (nodos de Gauss--Legendre)— junto con el método clásico de Runge--Kutta de orden $4$ (RK4) aplicado directamente en $\mathbb{R}^{3\times 3}$.
+
+\begin{figure}[!htbp]
+\centering
+\IfFileExists{chirpeado_convergencia_eficiencia.png}{%
+  \includegraphics[width=0.98\textwidth,height=0.4\textheight,keepaspectratio]{chirpeado_convergencia_eficiencia.png}%
+}{%
+  \framebox{\parbox{0.90\textwidth}{\centering\vspace{1.0cm}
+  \textbf{[Gráfica: \texttt{chirpeado\_convergencia\_eficiencia.png}]}\\[4pt]
+  \small (a) Error temporal continuo; (b) convergencia en paso $h$ (log-log); (c) convergencia espectral ($p$-refinamiento); (d) eficiencia respecto al número de evaluaciones de $A(t)$.
+  \vspace{1.0cm}}}%
+}
+\caption{Análisis de precisión, convergencia y eficiencia para el pulso gaussiano chirpeado \eqref{eq:so3_chirp} en $t \in [0, 4]$.}
+\label{fig:chirp_conv}
+\end{figure}
+
+La Figura~\ref{fig:chirp_conv} resume el comportamiento asintótico de los esquemas:
+\begin{itemize}
+    \item \textbf{Error temporal y $h$-refinamiento:} al variar el paso $h \in \{1, 0.5, 0.25, 0.125, 0.0625\}$, Magnus 4, RK4 y la colocación integral con $N=2$ reproducen la pendiente teórica $\mathcal{O}(h^4)$, mientras que Magnus 6 y la colocación integral con $N=3$ siguen exactamente $\mathcal{O}(h^6)$. Para un mismo orden algebraico, la colocación integral exhibe una constante de error cerca de un orden de magnitud menor que Magnus al no truncar la serie de conmutadores de $\dexp^{-1}$.
+    \item \textbf{Convergencia espectral ($p$-refinamiento):} fijando $4$ subintervalos de ancho $h = 1$ y aumentando $N \in \{2,\dots,14\}$, ambas formulaciones espectrales decaen exponencialmente. La colocación integral alcanza el piso de redondeo ($\sim 10^{-15}$) desde $N \approx 10$--$11$ gracias a la superconvergencia de orden $2N$ en los extremos de cada subintervalo, superando la tasa de la colocación diferencial.
+    \item \textbf{Eficiencia en evaluaciones de $A(t)$:} el $p$-refinamiento de la colocación integral logra precisiones cercanas a $10^{-14}$ con menos de $44$ evaluaciones totales de $A(t)$, frente a los centenares de evaluaciones requeridas por métodos de orden fijo.
+\end{itemize}
+
+En la Figura~\ref{fig:chirp_sol} se contrasta la trayectoria del vector de espín $\mathbf{y}(t) = Y(t)\mathbf{e}_3$ obtenida por cada integrador geométrico frente a la referencia continua, apreciándose la inversión del espín alrededor del cruce por resonancia en $t = 2$ y la coincidencia visual completa de las aproximaciones continuas y discretas.
+
+\begin{figure}[!htbp]
+\centering
+\IfFileExists{chirpeado_soluciones_metodos.png}{%
+  \includegraphics[width=0.98\textwidth,height=0.4\textheight,keepaspectratio]{chirpeado_soluciones_metodos.png}%
+}{%
+  \framebox{\parbox{0.90\textwidth}{\centering\vspace{1.0cm}
+  \textbf{[Gráfica: \texttt{chirpeado\_soluciones\_metodos.pdf}]}\\[4pt]
+  \small Comparación de las componentes de $\mathbf{y}(t) = Y(t)\mathbf{e}_3$ frente a la referencia continua para Magnus 4, Magnus 6, colocación diferencial y colocación integral.
+  \vspace{1.0cm}}}%
+}
+\caption{Evolución de $\mathbf{y}(t) = Y(t)\mathbf{e}_3$ para el pulso chirpeado en $t \in [0, 4]$: referencia continua frente a cada integrador geométrico.}
+\label{fig:chirp_sol}
+\end{figure}
+
+\subsection{Preservación geométrica en $\mathrm{SO}(3)$ frente a RK4 clásico}
+
+Al operar mediante combinaciones lineales en el espacio ambiente $\mathbb{R}^{3\times 3}$, RK4 abandona la variedad curva $\mathrm{SO}(3)$ desde el primer paso. Dado que el espectro de $A(t) \in \mathfrak{so}(3)$ es imaginario puro $\{0, \pm i\|\boldsymbol{\omega}(t)\|_2\}$, la función de estabilidad de RK4 satisface sobre el eje imaginario la identidad exacta
+\begin{equation}
+|R(i\omega h)|^2 = 1 + \frac{(\omega h)^6\bigl((\omega h)^2 - 8\bigr)}{576}.
+\end{equation}
+En consecuencia, al extender la integración del pulso chirpeado al horizonte $t \in [0, 25]$ con paso uniforme $h = 0.25$ ($100$ pasos), el crecimiento lineal de $\omega_3(t) = 0.6(t-2)$ hace que RK4 atraviese dos regímenes de fallo estructural separados por la frontera $h\|\boldsymbol{\omega}(t)\|_2 = 2\sqrt{2}$ en $t_{\mathrm{crit}} \approx 20.86$:
+\begin{itemize}
+    \item \textbf{Régimen disipativo ($t < 20.86$):} $|R(i\omega h)| < 1$ contrae artificialmente la norma y el determinante, hundiendo la órbita $\mathbf{y}(t) = Y(t)\mathbf{e}_1$ en espiral hacia el interior de la esfera $S^2$.
+    \item \textbf{Régimen inestable ($t > 20.86$):} $|R(i\omega h)| > 1$ invierte el comportamiento y dispara exponencialmente tanto $\|\mathbf{y}(t)\|_2$ como $|\det Y(t)|$ fuera de la esfera.
+\end{itemize}
+En contraste, los cuatro integradores formulados en $\mathfrak{so}(3)$ actualizan el estado mediante $Y_{n+1} = \exp(\Omega_n)Y_n$, preservando $\|Y(t)^\top Y(t) - I_3\|_2$ y $|\det Y(t) - 1|$ en el entorno de la precisión de máquina ($\sim 10^{-15}$) independientemente del tamaño de paso $h$ y del horizonte temporal, como muestra la Figura~\ref{fig:chirp_geom}.
+
+\begin{figure}[!htbp]
+\centering
+\IfFileExists{chirpeado_propiedades_geometricas.png}{%
+  \includegraphics[width=0.98\textwidth,height=0.4\textheight,keepaspectratio]{chirpeado_propiedades_geometricas.png}%
+}{%
+  \framebox{\parbox{0.90\textwidth}{\centering\vspace{1.0cm}
+  \textbf{[Gráfica: \texttt{chirpeado\_propiedades\_geometricas.pdf}]}\\[4pt]
+  \small (a) Preservación de ortogonalidad en $[0,4]$; (b) error de ortogonalidad vs.\ paso $h$; (c) colapso e inestabilidad de $\|\mathbf{y}(t)\|_2$ y $|\det Y(t)|$ en $t \in [0,27]$; (d) trayectoria 3D sobre $S^2$.
+  \vspace{1.0cm}}}%
+}
+\caption{Preservación de invariantes geométricos en $\mathrm{SO}(3)$ para los métodos en el álgebra de Lie frente al colapso e inestabilidad de RK4 clásico.}
+\label{fig:chirp_geom}
+\end{figure}
+
+\subsection{Benchmark computacional}
+\label{sec:bench}
+
+Para complementar el conteo teórico de evaluaciones de $A(t)$ con métricas reales de ejecución, se realizó un benchmark empleando \texttt{BenchmarkTools.jl} sobre $t \in [0, 4]$ (con calentamiento previo para excluir el tiempo de compilación JIT). Se midieron el tiempo mediano de CPU, la memoria asignada y el error de ortogonalidad para distintos refinamientos de cada integrador; los resultados se muestran en la Figura~\ref{fig:chirp_bench}, y los datos numéricos se recogen en la Sección~\ref{sec:bench_datos}.
+
+\begin{figure}[!htbp]
+\centering
+\IfFileExists{chirpeado_benchmark.png}{%
+  \includegraphics[width=0.98\textwidth,height=0.4\textheight,keepaspectratio]{chirpeado_benchmark.png}%
+}{%
+  \framebox{\parbox{0.90\textwidth}{\centering\vspace{1.0cm}
+  \textbf{[Gráfica: \texttt{chirpeado\_benchmark.pdf}]}\\[4pt]
+  \small (a) Diagrama trabajo-precisión en tiempo de CPU; (b) memoria asignada vs.\ error final; (c) tiempo de CPU vs.\ preservación de $\mathrm{SO}(3)$; (d) costo real por evaluación de $A(t)$.
+  \vspace{1.0cm}}}%
+}
+\caption{Benchmark computacional de los cinco integradores para el pulso gaussiano chirpeado en $\mathrm{SO}(3)$ ($t \in [0, 4]$).}
+\label{fig:chirp_bench}
+\end{figure}
+
+El benchmark revela el compromiso práctico entre costo por paso y orden de convergencia:
+\begin{itemize}
+    \item \textbf{Dominio de Magnus 6 en tiempo real para problemas de baja dimensión:} al ser completamente explícito y no requerir la resolución de sistemas no lineales ni la construcción de operadores polinomiales en cada paso, Magnus 6 ofrece el menor tiempo de CPU para tolerancias moderadas y altas ($10^{-6}$ a $10^{-12}$) cuando evaluar $A(t)$ es barato.
+    \item \textbf{Ventaja espectral en alta precisión y costo de evaluación:} los métodos de colocación espectral presentan una sobrecarga fija de memoria y CPU asociada a las iteraciones de Newton y a la construcción de las tablas polinomiales; sin embargo, su convergencia exponencial les permite alcanzar tolerancias de $10^{-14}$--$10^{-15}$ con muy pocas evaluaciones de $A(t)$, lo que resulta decisivo en sistemas de mayor dimensión o con generadores costosos de evaluar.
+    \item \textbf{Costo de la estructura geométrica:} RK4 consume tiempo y memoria adicionales al refinar $h$ sin lograr nunca llevar $\|Y^\top Y - I_3\|_2$ a precisión de máquina, mientras que todos los integradores de Lie garantizan la pertenencia a $\mathrm{SO}(3)$ desde la configuración más económica.
+\end{itemize}
+
+\subsection{Análisis cuantitativo del benchmark}
+\label{sec:bench_datos}
+
+La Tabla~\ref{tab:bench_completo} recoge las mediciones del benchmark de la Sección~\ref{sec:bench} en $t \in [0,4]$. Se reportan las evaluaciones totales de $A(t)$, el error $e_Y$ de la solución respecto a la referencia, el error de ortogonalidad $e_{\mathrm{ort}} = \|Y^\top Y - I_3\|_2$, los tiempos de CPU mediano $t_{\mathrm{med}}$ y mínimo $t_{\min}$, la memoria asignada y el número de asignaciones.
+
+{\small
+\setlength{\tabcolsep}{4.5pt}
+\begin{longtable}{@{}lrccrrrr@{}}
+\caption{Resultados del benchmark para el pulso gaussiano chirpeado en $\mathrm{SO}(3)$.}
+\label{tab:bench_completo}\\
+\toprule
+Config. & Eval. & $e_Y$ & $e_{\mathrm{ort}}$ & $t_{\mathrm{med}}$ (ms) & $t_{\min}$ (ms) & Mem. (KiB) & Asign. \\*
+\midrule
+\endfirsthead
+\toprule
+Config. & Eval. & $e_Y$ & $e_{\mathrm{ort}}$ & $t_{\mathrm{med}}$ (ms) & $t_{\min}$ (ms) & Mem. (KiB) & Asign. \\*
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\multicolumn{8}{l}{\textit{RK4 clásico ($n$ pasos)}} \\*
+$n=8$ & 32 & $4.48\times10^{-3}$ & $7.26\times10^{-3}$ & 0.022 & 0.021 & 37.1 & 528 \\*
+$n=16$ & 64 & $2.71\times10^{-4}$ & $2.66\times10^{-4}$ & 0.045 & 0.031 & 73.2 & 1040 \\*
+$n=32$ & 128 & $1.65\times10^{-5}$ & $8.65\times10^{-6}$ & 0.046 & 0.044 & 145.5 & 2064 \\*
+$n=64$ & 256 & $1.02\times10^{-6}$ & $2.73\times10^{-7}$ & 0.272 & 0.252 & 290.0 & 4112 \\*
+$n=128$ & 512 & $6.34\times10^{-8}$ & $8.55\times10^{-9}$ & 0.226 & 0.170 & 579.0 & 8208 \\*
+$n=256$ & 1024 & $3.95\times10^{-9}$ & $2.67\times10^{-10}$ & 0.654 & 0.453 & 1157.1 & 16402 \\*
+$n=512$ & 2048 & $2.47\times10^{-10}$ & $8.36\times10^{-12}$ & 0.849 & 0.740 & 2313.1 & 32786 \\*
+$n=1024$ & 4096 & $1.54\times10^{-11}$ & $2.64\times10^{-13}$ & 2.489 & 1.404 & 4625.1 & 65554 \\
+\addlinespace[6pt]
+\multicolumn{8}{l}{\textit{Magnus 4 ($n$ pasos)}} \\*
+$n=4$ & 8 & $1.90\times10^{-2}$ & $9.43\times10^{-16}$ & 0.010 & 0.008 & 13.0 & 194 \\*
+$n=8$ & 16 & $1.23\times10^{-3}$ & $5.37\times10^{-16}$ & 0.023 & 0.020 & 25.0 & 370 \\*
+$n=16$ & 32 & $7.87\times10^{-5}$ & $6.02\times10^{-16}$ & 0.038 & 0.036 & 49.0 & 722 \\*
+$n=32$ & 64 & $4.95\times10^{-6}$ & $1.11\times10^{-15}$ & 0.065 & 0.060 & 97.0 & 1426 \\*
+$n=64$ & 128 & $3.10\times10^{-7}$ & $1.80\times10^{-15}$ & 0.150 & 0.145 & 193.0 & 2834 \\*
+$n=128$ & 256 & $1.94\times10^{-8}$ & $2.42\times10^{-15}$ & 0.143 & 0.131 & 385.1 & 5650 \\*
+$n=256$ & 512 & $1.21\times10^{-9}$ & $3.45\times10^{-15}$ & 0.266 & 0.253 & 769.2 & 11284 \\*
+$n=512$ & 1024 & $7.56\times10^{-11}$ & $4.24\times10^{-15}$ & 1.219 & 1.143 & 1537.2 & 22550 \\
+\addlinespace[6pt]
+\multicolumn{8}{l}{\textit{Magnus 6 ($n$ pasos)}} \\*
+$n=4$ & 12 & $9.17\times10^{-4}$ & $6.32\times10^{-16}$ & 0.016 & 0.015 & 26.0 & 378 \\*
+$n=8$ & 24 & $1.77\times10^{-5}$ & $4.30\times10^{-16}$ & 0.034 & 0.030 & 50.9 & 738 \\*
+$n=16$ & 48 & $2.81\times10^{-7}$ & $5.22\times10^{-16}$ & 0.104 & 0.087 & 100.8 & 1458 \\*
+$n=32$ & 96 & $4.41\times10^{-9}$ & $1.10\times10^{-15}$ & 0.122 & 0.120 & 200.5 & 2898 \\*
+$n=64$ & 192 & $6.90\times10^{-11}$ & $1.56\times10^{-15}$ & 0.243 & 0.236 & 400.0 & 5778 \\*
+$n=128$ & 384 & $1.08\times10^{-12}$ & $2.79\times10^{-15}$ & 0.528 & 0.499 & 799.1 & 11538 \\
+\addlinespace[6pt]
+\multicolumn{8}{l}{\textit{Colocación diferencial (4 subintervalos, grado $N$)}} \\*
+$N=4$ & 16 & $2.20\times10^{-4}$ & $5.34\times10^{-16}$ & 1.975 & 1.851 & 3090.7 & 27566 \\*
+$N=6$ & 24 & $1.54\times10^{-5}$ & $6.73\times10^{-16}$ & 3.964 & 3.599 & 4615.1 & 40670 \\*
+$N=8$ & 32 & $4.76\times10^{-7}$ & $4.70\times10^{-16}$ & 4.724 & 3.049 & 6107.8 & 53134 \\*
+$N=10$ & 40 & $9.51\times10^{-9}$ & $2.42\times10^{-16}$ & 7.123 & 4.996 & 7628.9 & 65646 \\*
+$N=12$ & 48 & $1.45\times10^{-10}$ & $4.98\times10^{-16}$ & 9.591 & 6.750 & 9199.7 & 78526 \\*
+$N=14$ & 56 & $2.09\times10^{-12}$ & $1.85\times10^{-16}$ & 12.592 & 10.752 & 10732.1 & 90686 \\*
+$N=16$ & 64 & $3.82\times10^{-14}$ & $7.25\times10^{-16}$ & 10.985 & 7.064 & 12403.8 & 104318 \\
+\addlinespace[6pt]
+\multicolumn{8}{l}{\textit{Colocación integral (4 subintervalos, grado $N$)}} \\*
+$N=3$ & 12 & $2.83\times10^{-4}$ & $5.89\times10^{-16}$ & 1.286 & 1.223 & 2245.6 & 20646 \\*
+$N=4$ & 16 & $8.24\times10^{-6}$ & $4.67\times10^{-16}$ & 1.743 & 1.615 & 3030.7 & 27753 \\*
+$N=5$ & 20 & $4.70\times10^{-7}$ & $3.40\times10^{-16}$ & 2.469 & 2.027 & 3876.6 & 35515 \\*
+$N=6$ & 24 & $6.41\times10^{-9}$ & $5.02\times10^{-16}$ & 4.136 & 2.930 & 4560.4 & 41437 \\*
+$N=8$ & 32 & $3.58\times10^{-12}$ & $7.31\times10^{-16}$ & 4.377 & 4.220 & 6249.5 & 56804 \\*
+$N=10$ & 40 & $4.02\times10^{-15}$ & $5.25\times10^{-16}$ & 7.180 & 6.440 & 7869.4 & 71133 \\*
+$N=12$ & 48 & $1.10\times10^{-15}$ & $4.91\times10^{-16}$ & 9.466 & 4.976 & 9542.8 & 85913 \\
+\end{longtable}
+}
+
+La Tabla~\ref{tab:bench_tolerancias} resume, para cada tolerancia $\varepsilon$, la configuración medida más rápida que satisface $e_Y \le \varepsilon$.
+
+{\small
+\begin{longtable}{@{}cccccc@{}}
+\caption{Menor tiempo mediano de CPU (ms) con $e_Y \le \varepsilon$. Entre paréntesis, $n$ (RK4 y Magnus) o $N$ (colocación); en negrita, el mejor de cada fila.}
+\label{tab:bench_tolerancias}\\*
+\toprule
+$\varepsilon$ & RK4 & Magnus 4 & Magnus 6 & Col. diferencial & Col. integral \\*
+\midrule
+$10^{-4}$ & 0.046 (32) & 0.038 (16) & \textbf{0.034} (8) & 3.964 (6) & 1.743 (4) \\*
+$10^{-6}$ & 0.226 (128) & 0.143 (128) & \textbf{0.104} (16) & 4.724 (8) & 2.469 (5) \\*
+$10^{-8}$ & 0.654 (256) & 0.266 (256) & \textbf{0.122} (32) & 7.123 (10) & 4.136 (6) \\*
+$10^{-10}$ & 2.489 (1024) & 1.219 (512) & \textbf{0.243} (64) & 10.985 (16) & 4.377 (8) \\*
+$10^{-12}$ & --- & --- & ---$^{\ast}$ & 10.985 (16) & \textbf{7.180} (10) \\*
+$10^{-14}$ & --- & --- & --- & --- & \textbf{7.180} (10) \\*
+\bottomrule
+\multicolumn{6}{@{}l}{\footnotesize $^{\ast}$Con $n=128$, Magnus 6 obtiene $e_Y = 1.08\times10^{-12}$ en $0.528$ ms, apenas por encima del umbral.}
+\end{longtable}
+}
+
+De estos datos se desprende lo siguiente:
+\begin{itemize}
+    \item \textbf{Órdenes observados:} al duplicar $n$, el orden estimado a partir de $e_Y$ está entre $4.00$ y $4.05$ para RK4 y entre $3.95$ y $4.00$ para Magnus 4; en Magnus 6 pasa de $5.69$ en las mallas más gruesas a $6.00$ en las más finas.
+    \item \textbf{Ortogonalidad:} los cuatro integradores en el álgebra de Lie mantienen $e_{\mathrm{ort}}$ entre $1.9\times10^{-16}$ y $4.2\times10^{-15}$ en todas las configuraciones. En RK4 desciende de $7.3\times10^{-3}$ ($n=8$) a $2.6\times10^{-13}$ ($n=1024$), con un orden observado cercano a $5$.
+    \item \textbf{Tiempo de CPU:} Magnus 6 es el más rápido para tolerancias entre $10^{-4}$ y $10^{-10}$. Para $10^{-12}$ y $10^{-14}$, entre las configuraciones medidas solo la colocación cumple el criterio, y la formulación integral es la más rápida.
+    \item \textbf{Evaluaciones frente a sobrecarga:} la colocación integral con $N=8$ alcanza $e_Y = 3.58\times10^{-12}$ con $32$ evaluaciones de $A(t)$, mientras que Magnus 6 requiere $384$ para llegar a $1.08\times10^{-12}$. A cambio, la primera emplea $4.377$ ms y $6249.5$ KiB, frente a $0.528$ ms y $799.1$ KiB.
+\end{itemize}
+
+Los tiempos presentan fluctuaciones de medición: en RK4 y Magnus 4, $n=128$ resulta más rápido que $n=64$, y en la colocación diferencial $N=16$ más que $N=14$. Por ello, las diferencias pequeñas de tiempo no deben considerarse significativas.
+
+\section{Conclusiones}
+
+Dado el trabajo de desarollo y validación del marco unificado para la integración geométrica de ecuaciones diferenciales matriciales lineales no autónomas $Y'(t) = A(t)Y(t)$ sobre grupos de Lie, combinando la representación exponencial de Magnus con esquemas de colocación espectral en el álgebra de Lie $\mathfrak{g}$ y a partir del análisis teórico y de los experimentos numéricos realizados sobre el pulso gaussiano chirpeado en $\mathrm{SO}(3)$, se destacan las siguientes conclusiones:
+
+\begin{enumerate}[label=\arabic*.]
+    \item \textbf{Preservación intrínseca de la variedad:} trasladar la evolución al espacio lineal $\mathfrak{g}$ mediante la ecuación de Magnus $\Omega' = \dexp_\Omega^{-1}(A)$ y reconstruir el estado vía $Y_{n+1} = \exp(\Omega_n)Y_n$ garantiza la conservación exacta (hasta precisión de máquina) de la ortogonalidad, el determinante y la norma unitaria, eliminando por construcción tanto la deriva disipativa como la explosión geométrica que sufre RK4 clásico en horizontes largos.
+    \item \textbf{Convergencia exponencial frente a orden algebraico fijo:} mientras que los integradores de Magnus de órdenes $4$ y $6$ reproducen con exactitud sus tasas algebraicas $\mathcal{O}(h^4)$ y $\mathcal{O}(h^6)$, la colocación espectral exhibe convergencia exponencial en el grado polinomial $N$. En particular, la formulación integral en nodos de Gauss--Legendre alcanza el piso de precisión de máquina con aproximadamente la mitad de nodos que la formulación diferencial en nodos de Chebyshev--Lobatto debido a su superconvergencia de orden $2N$.
+    \item \textbf{Criterio práctico de selección según el benchmark:} las mediciones en tiempo real de CPU muestran que Magnus 6 es la opción más eficiente para problemas de baja dimensión y evaluaciones económicas de $A(t)$ en tolerancias de hasta $10^{-12}$, mientras que la colocación espectral integral resulta superior cuando se exigen precisiones cercanas a $10^{-15}$ o cuando el costo dominante radica en evaluar el generador $A(t)$.
+    \item \textbf{Validación robusta sin solución analítica:} la combinación de una referencia continua cruzada entre métodos independientes y el monitoreo de invariantes geométricos exactos permite auditar con rigor hasta $14$--$15$ dígitos de precisión en dinámicas no estacionarias sin solución elemental cerrada.
+
+\end{enumerate}
+
+De esta forma, estamos motivados a la implementación computacional de estos integradores sobre problemas en los que se requieran preservar propiedades geometricas, no solo en sentido geometrico estricto de mantener la solución en la variedad, si no en el sentido análitico de la ecuación diferencial para preservar su estructura y manejar velocidad y presición de maquina, por lo que nuestro siguiente paso puede ser la exploración en estudio de monodromía, resolución del problema de Sturm Liouville y todo tipo de problemas que, en general, puedan escribirse en la forma $Y'=A(t,Y)Y$, donde radica la motivación para la formulación sobre sistemas autonomos incluso.
+\section{Disponibilidad del código y documentación}
+
+La implementación modular en Julia de los integradores (\texttt{LieAlgebraCore}, colocación espectral diferencial e integral, Magnus de órdenes $4$ y $6$, y RK4 clásico), junto con los scripts de validación, el benchmark y las animaciones interactivas sobre $S^2$, se encuentra disponible en el siguiente repositorio de GitHub:
+\begin{center}
+\url{https://github.com/<usuario>/<repositorio>}
+\end{center}
+
+\appendix
+
+\section{La matriz $\ad(w)$ en $\mathfrak{sl}(3,\mathbb{R})$}\label{app:sl3}
+
+\subsection{Base y coordenadas}
+
+El álgebra de Lie $\mathfrak{sl}(3,\mathbb{R})$ (matrices reales $3\times 3$ de traza nula) tiene dimensión $d = 8$; por ello, la representación adjunta $\ad(w)$ es una matriz de tamaño $8\times 8$ y no $3\times 3$.
+
+Sea $e_{ij}$ la matriz con un $1$ en la posición $(i,j)$ y ceros en el resto, y sean $H_1 = \diag(1,-1,0)$ y $H_2 = \diag(0,1,-1)$. Se fija la base ordenada
+\begin{equation}
+(E_1, \dots, E_8) = (e_{12}, e_{23}, e_{13}, e_{21}, e_{32}, e_{31}, H_1, H_2).
+\end{equation}
+Para $w = (w_1, \dots, w_8)^\top \in \mathbb{R}^8$, el elemento $X = \iota(w) = \sum_{j=1}^{8} w_j E_j$ es
+\begin{equation}
+X = \begin{pmatrix} \lambda_1 & w_1 & w_3 \\ w_4 & \lambda_2 & w_2 \\ w_6 & w_5 & \lambda_3 \end{pmatrix},
+\qquad \lambda_1 = w_7, \quad \lambda_2 = w_8 - w_7, \quad \lambda_3 = -w_8,
+\end{equation}
+donde $\lambda_1 + \lambda_2 + \lambda_3 = 0$. Escribimos $\lambda_{ij} := \lambda_i - \lambda_j$. Por definición, la columna $j$ de $\ad(w)$ contiene las coordenadas de $[X, E_j]$:
+\begin{equation}
+\ad(w)_{kj} = \text{coeficiente de } E_k \text{ en } [X, E_j].
+\end{equation}
+
+\subsection{La matriz $\ad(w)$}
+
+En la base ordenada $(E_1, \dots, E_8)$, la matriz $\ad(w) \in \mathbb{R}^{8\times 8}$ adopta la expresión explícita siguiente:
+\begin{equation}
+\ad(w) =
+\begin{array}{r|cccccccc}
+ & e_{12} & e_{23} & e_{13} & e_{21} & e_{32} & e_{31} & H_1 & H_2 \\ \hline
+e_{12} & \lambda_{12} & 0 & -w_5 & 0 & w_3 & 0 & -2w_1 & w_1 \\
+e_{23} & 0 & \lambda_{23} & w_4 & -w_3 & 0 & 0 & w_2 & -2w_2 \\
+e_{13} & -w_2 & w_1 & \lambda_{13} & 0 & 0 & 0 & -w_3 & -w_3 \\
+e_{21} & 0 & -w_6 & 0 & \lambda_{21} & 0 & w_2 & 2w_4 & -w_4 \\
+e_{32} & w_6 & 0 & 0 & 0 & \lambda_{32} & -w_1 & -w_5 & 2w_5 \\
+e_{31} & 0 & 0 & 0 & w_5 & -w_4 & \lambda_{31} & w_6 & w_6 \\
+H_1 & -w_4 & 0 & -w_6 & w_1 & 0 & w_3 & 0 & 0 \\
+H_2 & 0 & -w_5 & -w_6 & 0 & w_2 & w_3 & 0 & 0
+\end{array}
+\end{equation}
+
+\subsection{Cómo leer la matriz}
+
+\begin{itemize}
+    \item \textbf{Linealidad y dispersión:} Es lineal en $w$; cada entrada es $0$, $\pm$ una coordenada (o $\pm 2w_i$) o una diferencia $\lambda_{ij}$. En el caso general hay $38$ entradas no nulas de $64$.
+    \item \textbf{Diagonal:} Está dada por $(\lambda_{12}, \lambda_{23}, \lambda_{13}, \lambda_{21}, \lambda_{32}, \lambda_{31}, 0, 0)$, es decir, las diferencias entre las entradas diagonales de $X$.
+    \item \textbf{Bloque inferior derecho $2\times 2$ nulo:} Se anula porque $[H_i, H_j] = 0$.
+    \item \textbf{Columnas de $H_1$ y $H_2$:} La entrada en la fila $e_{ij}$ es $-(\lambda_i - \lambda_j)(H_k)w_{ij}$, esto es, menos el valor de la raíz en $H_k$ multiplicado por la coordenada $w_{ij}$ de $X$ en $e_{ij}$ (con $w_{12}=w_1$, $w_{23}=w_2$, $w_{13}=w_3$, $w_{21}=w_4$, $w_{32}=w_5$, $w_{31}=w_6$). Por ejemplo, la columna de $H_1$ en las seis primeras filas es $(-2w_1, w_2, -w_3, 2w_4, -w_5, w_6)^\top$.
+    \item \textbf{Traza nula:} $\Tr(\ad(w)) = \sum_{i \neq j} \lambda_{ij} = 0$.
+    \item \textbf{Singularidad:} $\ad(w)w = 0$ debido a que $[X, X] = 0$, por lo que $\ad(w)$ es siempre singular.
+    \item \textbf{Espectro:} Si $\mu_1, \mu_2, \mu_3 \in \mathbb{C}$ son los autovalores de $X$, entonces
+    \[
+    \spec(\ad(w)) = \{\mu_i - \mu_j : i \neq j\} \cup \{0, 0\}.
+    \]
+    (En $\mathfrak{gl}(3,\mathbb{R})$ aparecen las nueve diferencias con tres ceros; $\mathfrak{sl}(3,\mathbb{R})$ pierde la dirección de la identidad, donde $\ad$ se anula.) En particular, $\ad(w)$ tiene un autovalor en $2\pi i(\mathbb{Z}\setminus\{0\})$ si y solo si $\mu_i - \mu_j = 2\pi i k$ para algún $i \neq j$ y algún $k \neq 0$, que es exactamente la condición de salida del abierto $\mathcal{U}$ donde $\dexp$ es invertible.
+    \item \textbf{No antisimetría:} Al no ser $\mathfrak{sl}(3,\mathbb{R})$ compacta, $\ad(w)$ no es antisimétrica; para un elemento diagonal, sus autovalores son reales, a diferencia del caso $\mathfrak{so}(3)$ donde son imaginarios puros.
+\end{itemize}
+
+\section{Resultados de análisis funcional y ecuaciones diferenciales}\label{app:analisis}
+
+\begin{theorem}[Fórmula integral de Cauchy para operadores]\label{thm:cauchy}
+Sea $T \in \mathbb{C}^{m\times m}$ una matriz (u operador lineal acotado en un espacio de Banach) y sea $f$ una función holomorfa en un dominio abierto $D \subset \mathbb{C}$ que contiene al espectro $\spec(T)$. Sea $\Gamma$ un contorno cerrado simple rectificable contenido en $D$ que rodea positivamente a $\spec(T)$. Entonces el operador $f(T)$ se define mediante el cálculo funcional holomorfo como
+\begin{equation}
+f(T) = \frac{1}{2\pi i} \oint_{\Gamma} f(z)(zI - T)^{-1}\,dz.
+\end{equation}
+Esta definición es independiente de la elección de $\Gamma$, coincide con la suma de la serie de potencias de $f$ cuando esta converge sobre $\spec(T)$, y garantiza que la aplicación $T \mapsto f(T)$ es analítica en el abierto $\{T : \spec(T) \subset D\}$.
+\end{theorem}
+
+\begin{theorem}[Teorema de la aplicación espectral]\label{thm:spectral_mapping}
+Bajo las hipótesis del Teorema~\ref{thm:cauchy}, el espectro del operador $f(T)$ satisface
+\begin{equation}
+\spec(f(T)) = f(\spec(T)) = \{f(\lambda) : \lambda \in \spec(T)\}.
+\end{equation}
+En particular, $f(T)$ es invertible si y solo si $f(\lambda) \neq 0$ para todo $\lambda \in \spec(T)$, en cuyo caso $f(T)^{-1} = (1/f)(T)$.
+\end{theorem}
+
+\begin{theorem}[Teorema de Picard--Lindelöf]\label{thm:picard}
+Sea $U \subset \mathbb{R}^d$ un conjunto abierto, $I = [0,a] \subset \mathbb{R}$ y $F : I \times U \to \mathbb{R}^d$ una función continua tal que para cada compacto $K \subset U$ existe una constante $L_K > 0$ con
+\begin{equation}
+\|F(t, x) - F(t, y)\| \le L_K \|x - y\|, \qquad \forall\, t \in I,\; \forall\, x,y \in K.
+\end{equation}
+Entonces, para cada $x_0 \in U$, el problema de valor inicial $x'(t) = F(t, x(t))$, $x(0) = x_0$, admite una única solución maximal $x : [0, t^*) \to U$ con $t^* \in (0, a]$. Además, si $t^* \le a$, la trayectoria $x(t)$ abandona todo compacto $K \subset U$ cuando $t \to t^*$.
+\end{theorem}
+
+\begin{definition}[Norma espectral]
+Para una matriz $A \in \mathbb{C}^{n\times n}$ (o $\mathbb{R}^{n\times n}$), la \emph{norma espectral} $\|A\|_2$ es la norma matricial inducida por la norma euclidiana $\|\cdot\|_2$ en $\mathbb{C}^n$:
+\begin{equation}
+\|A\|_2 := \sup_{\|v\|_2 = 1} \|Av\|_2 = \sqrt{\rho(A^* A)} = \sigma_{\max}(A),
+\end{equation}
+donde $A^*$ denota la traspuesta conjugada de $A$, $\rho(\cdot)$ el radio espectral y $\sigma_{\max}(A)$ el mayor valor singular de $A$. La norma espectral es submultiplicativa ($\|AB\|_2 \le \|A\|_2 \|B\|_2$) e invariante bajo transformaciones unitarias.
+\end{definition}
+
+\section{Álgebra de matrices y preliminares de álgebras de Lie}\label{app:algebra}
+
+\begin{definition}[Álgebra de Lie matricial y corchete de Lie]
+Un subespacio vectorial $\mathfrak{g} \subset \mathbb{R}^{n\times n}$ (o $\mathbb{C}^{n\times n}$) es un \emph{álgebra de Lie matricial} si es cerrado bajo el conmutador o \emph{corchete de Lie}:
+\begin{equation}
+[A, B] := AB - BA \in \mathfrak{g}, \qquad \forall\, A, B \in \mathfrak{g}.
+\end{equation}
+El corchete es bilineal, antisimétrico ($[A,B] = -[B,A]$) y satisface la identidad de Jacobi:
+\begin{equation}
+[A, [B, C]] + [B, [C, A]] + [C, [A, B]] = 0.
+\end{equation}
+\end{definition}
+
+\begin{definition}[Operador adjunto $\ad_A$]
+Para cada $A \in \mathfrak{g}$, el operador adjunto $\ad_A : \mathfrak{g} \to \mathfrak{g}$ es el endomorfismo lineal definido por
+\begin{equation}
+\ad_A(B) := [A, B] = AB - BA.
+\end{equation}
+Sus potencias se definen recursivamente por $\ad_A^0(B) = B$ y $\ad_A^{k}(B) = [A, \ad_A^{k-1}(B)]$ para $k \ge 1$. Para cualquier norma matricial submultiplicativa $\|\cdot\|$, se cumple $\|\ad_A(B)\| = \|AB - BA\| \le 2\|A\|\|B\|$, de modo que la norma de operador satisface $\|\ad_A\| \le 2\|A\|$.
+\end{definition}
+
+\begin{definition}[Exponencial matricial]
+Para $X \in \mathbb{C}^{n\times n}$, la exponencial matricial se define mediante la serie de potencias absolutamente convergente en todo $\mathbb{C}^{n\times n}$:
+\begin{equation}
+\exp(X) := \sum_{k=0}^{\infty} \frac{X^k}{k!}.
+\end{equation}
+Si $G \subset \mathrm{GL}(n,\mathbb{R})$ es un grupo de Lie matricial cerrado con álgebra de Lie $\mathfrak{g}$, entonces $\exp(X) \in G$ para todo $X \in \mathfrak{g}$.
+\end{definition}
+
+\begin{definition}[Radio espectral y espectro de $\ad_A$]
+El espectro de $A \in \mathbb{C}^{n\times n}$ es el conjunto de sus autovalores $\spec(A) = \{\mu_1, \dots, \mu_n\} \subset \mathbb{C}$, y su radio espectral es $\rho(A) := \max_{1 \le i \le n} |\mu_i|$. Sobre $\mathfrak{gl}(n,\mathbb{C})$, los autovalores de $\ad_A$ son exactamente las diferencias $\mu_i - \mu_j$ ($1 \le i,j \le n$). Si $A \in \mathfrak{g}$, el espectro de la restricción $\ad_A|_{\mathfrak{g}}$ es un subconjunto de $\{\mu_i - \mu_j : 1 \le i,j \le n\}$.
+\end{definition}
+
+\begin{thebibliography}{9}
+
+\bibitem{Magnus1954}
+W. Magnus,
+\textit{On the exponential solution of differential equations for a linear operator},
+Communications on Pure and Applied Mathematics, 7(4):649--673, 1954.
+
+\bibitem{Blanes2009}
+S. Blanes, F. Casas, J. A. Oteo y J. Ros,
+\textit{The Magnus expansion and some of its applications},
+Physics Reports, 470(5--6):151--238, 2009.
+
+\bibitem{Iserles2000}
+A. Iserles, H. Z. Munthe-Kaas, S. P. Nørsett y A. Zanna,
+\textit{Lie-group methods},
+Acta Numerica, 9:215--365, 2000.
+
+\bibitem{Hairer2006}
+E. Hairer, C. Lubich y G. Wanner,
+\textit{Geometric Numerical Integration: Structure-Preserving Algorithms for Ordinary Differential Equations},
+2.\textsuperscript{a} edición, Springer Series in Computational Mathematics, vol. 31, Springer, Berlín, 2006.
+
+\bibitem{Hall2015}
+B. C. Hall,
+\textit{Lie Groups, Lie Algebras, and Representations: An Elementary Introduction},
+2.\textsuperscript{a} edición, Graduate Texts in Mathematics, vol. 222, Springer, 2015.
+
+\bibitem{Higham2008}
+N. J. Higham,
+\textit{Functions of Matrices: Theory and Computation},
+SIAM, Filadelfia, 2008.
+
+\bibitem{Teschl2012}
+G. Teschl,
+\textit{Ordinary Differential Equations and Dynamical Systems},
+Graduate Studies in Mathematics, vol. 140, American Mathematical Society, 2012.
+
+\bibitem{Rudin1991}
+W. Rudin,
+\textit{Functional Analysis},
+2.\textsuperscript{a} edición, McGraw-Hill, Nueva York, 1991.
+
+\end{thebibliography}
+
+\end{document}
