@@ -558,7 +558,7 @@ De esta forma, estamos motivados a la implementación computacional de estos int
 
 La implementación modular en Julia de los integradores (\texttt{LieAlgebraCore}, colocación espectral diferencial e integral, Magnus de órdenes $4$ y $6$, y RK4 clásico), junto con los scripts de validación, el benchmark y las animaciones interactivas sobre $S^2$, se encuentra disponible en el siguiente repositorio de GitHub:
 \begin{center}
-\url{https://github.com/<usuario>/<repositorio>}
+\url{https://github.com/ShirYol/MAGNUS}
 \end{center}
 
 \appendix
@@ -600,23 +600,6 @@ H_1 & -w_4 & 0 & -w_6 & w_1 & 0 & w_3 & 0 & 0 \\
 H_2 & 0 & -w_5 & -w_6 & 0 & w_2 & w_3 & 0 & 0
 \end{array}
 \end{equation}
-
-\subsection{Cómo leer la matriz}
-
-\begin{itemize}
-    \item \textbf{Linealidad y dispersión:} Es lineal en $w$; cada entrada es $0$, $\pm$ una coordenada (o $\pm 2w_i$) o una diferencia $\lambda_{ij}$. En el caso general hay $38$ entradas no nulas de $64$.
-    \item \textbf{Diagonal:} Está dada por $(\lambda_{12}, \lambda_{23}, \lambda_{13}, \lambda_{21}, \lambda_{32}, \lambda_{31}, 0, 0)$, es decir, las diferencias entre las entradas diagonales de $X$.
-    \item \textbf{Bloque inferior derecho $2\times 2$ nulo:} Se anula porque $[H_i, H_j] = 0$.
-    \item \textbf{Columnas de $H_1$ y $H_2$:} La entrada en la fila $e_{ij}$ es $-(\lambda_i - \lambda_j)(H_k)w_{ij}$, esto es, menos el valor de la raíz en $H_k$ multiplicado por la coordenada $w_{ij}$ de $X$ en $e_{ij}$ (con $w_{12}=w_1$, $w_{23}=w_2$, $w_{13}=w_3$, $w_{21}=w_4$, $w_{32}=w_5$, $w_{31}=w_6$). Por ejemplo, la columna de $H_1$ en las seis primeras filas es $(-2w_1, w_2, -w_3, 2w_4, -w_5, w_6)^\top$.
-    \item \textbf{Traza nula:} $\Tr(\ad(w)) = \sum_{i \neq j} \lambda_{ij} = 0$.
-    \item \textbf{Singularidad:} $\ad(w)w = 0$ debido a que $[X, X] = 0$, por lo que $\ad(w)$ es siempre singular.
-    \item \textbf{Espectro:} Si $\mu_1, \mu_2, \mu_3 \in \mathbb{C}$ son los autovalores de $X$, entonces
-    \[
-    \spec(\ad(w)) = \{\mu_i - \mu_j : i \neq j\} \cup \{0, 0\}.
-    \]
-    (En $\mathfrak{gl}(3,\mathbb{R})$ aparecen las nueve diferencias con tres ceros; $\mathfrak{sl}(3,\mathbb{R})$ pierde la dirección de la identidad, donde $\ad$ se anula.) En particular, $\ad(w)$ tiene un autovalor en $2\pi i(\mathbb{Z}\setminus\{0\})$ si y solo si $\mu_i - \mu_j = 2\pi i k$ para algún $i \neq j$ y algún $k \neq 0$, que es exactamente la condición de salida del abierto $\mathcal{U}$ donde $\dexp$ es invertible.
-    \item \textbf{No antisimetría:} Al no ser $\mathfrak{sl}(3,\mathbb{R})$ compacta, $\ad(w)$ no es antisimétrica; para un elemento diagonal, sus autovalores son reales, a diferencia del caso $\mathfrak{so}(3)$ donde son imaginarios puros.
-\end{itemize}
 
 \section{Resultados de análisis funcional y ecuaciones diferenciales}\label{app:analisis}
 
